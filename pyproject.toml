@@ -1,0 +1,26 @@
+[project]
+name = "pdf-extractor-pro-skill"
+version = "2.1.0"
+description = "Lossless PDF to Markdown + analytical JSON with MCP federation"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.scripts]
+pdfx = "tools.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests", "evals"]
+python_files = ["test_*.py", "red_team_modes.py"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["anthropic", "anthropic.*"]
+follow_imports = "skip"

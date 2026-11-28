@@ -1,0 +1,159 @@
+{
+  "skill_id": "pdf_extractor_pro_skill",
+  "name": "pdf-extractor-pro",
+  "version": "2.1.0-enterprise",
+  "owner": "Sivanesh S",
+  "contact_email": "sivanesh.developer69@gmail.com",
+  "organization": "dodi / narc-kany",
+  "business_unit": "Enterprise Document Intelligence & Autonomous Agentic Workflows",
+  "cost_center": "AI-CORE-IDP-09",
+  "compliance_tier": "Tier-1-SOC2-ISO27001-PII-Redaction-Ready",
+  "license": "MIT",
+  "description": "Mathematically verified, zero-loss PDF-to-Markdown extraction and structural JSON synthesis engine with native Model Context Protocol (MCP) federation across Microsoft SharePoint, Google Drive, AWS S3, Qdrant, and Neo4j. Trigger whenever a user requests PDF conversion, bulk document parsing, lossless Markdown extraction, layout-aware table/equation recovery, or cross-cloud document ingestion.",
+  "triggers": {
+    "intents": ["pdf_to_markdown_lossless", "bulk_document_ingestion", "sharepoint_drive_pdf_sync", "structural_json_metadata_synthesis"],
+    "patterns": ["(?i)\\b(convert|extract|parse|ingest)\\b.*\\b(pdf|document|sharepoint|drive)\\b.*\\b(md|markdown|json|lossless)\\b"],
+    "file_extensions": [".pdf"],
+    "execution_modes": ["single_stream", "bulk_parallel_dag", "mcp_remote_sync"]
+  },
+  "mcp_dependencies": {
+    "required_protocol_version": "2025-11-25",
+    "servers": [
+      {
+        "server_id": "mcp-sharepoint-enterprise",
+        "transport": "streamable_http",
+        "endpoint_env": "MCP_SHAREPOINT_URI",
+        "auth_strategy": "oauth2_entra_id_delegated",
+        "required_scopes": ["Sites.Read.All", "Files.ReadWrite.All"],
+        "tools_consumed": ["sharepoint_list_SiteDrives", "sharepoint_stream_binary", "sharepoint_push_artifacts"]
+      },
+      {
+        "server_id": "mcp-google-drive",
+        "transport": "stdio",
+        "command": "uvx",
+        "args": ["mcp-server-gdrive"],
+        "auth_strategy": "service_account_jwt",
+        "required_scopes": ["https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/drive.file"],
+        "tools_consumed": ["gdrive_search_query", "gdrive_export_stream", "gdrive_upload_pair"]
+      },
+      {
+        "server_id": "mcp-s3-datalake",
+        "transport": "stdio",
+        "command": "uvx",
+        "args": ["mcp-server-s3"],
+        "tools_consumed": ["s3_get_object_stream", "s3_put_matched_pair", "s3_list_objects"]
+      },
+      {
+        "server_id": "mcp-knowledge-sink",
+        "transport": "streamable_http",
+        "endpoint_env": "MCP_KNOWLEDGE_URI",
+        "tools_consumed": ["qdrant_upsert_chunks", "neo4j_merge_document_graph"]
+      }
+    ]
+  },
+  "sla_and_telemetry": {
+    "max_p99_latency_ms_per_page": 420,
+    "min_token_conservation_ratio": 0.998,
+    "max_concurrency_workers": 16,
+    "circuit_breaker_failure_threshold": 0.05
+  },
+  "protocol": {"name": "mcp", "contract_version": "2025-11-25", "transports": ["stdio", "streamable_http"]},
+  "schemas": {
+    "document_artifact": "tools/mcp_schemas.py#DocumentArtifact",
+    "extraction_request": "tools/mcp_schemas.py#ExtractionRequest",
+    "tool_result": "tools/mcp_schemas.py#ToolResult",
+    "fallback_envelope": "tools/mcp_schemas.py#FallbackEnvelope",
+    "json_schema_dialect": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "quality_gates": {
+    "eta_min": 0.998,
+    "kl_max": 0.0001,
+    "table_cell_recall_min": 0.95,
+    "ocr_char_confidence_min": 0.95,
+    "cmap_healthy_min": 0.99,
+    "silhouette_min": null,
+    "layout_dag_must_be_acyclic": true,
+    "normalization": "NFKC + ligature expansion + de-hyphenation + whitespace removal + grapheme clusters"
+  },
+  "math": {
+    "doc_id": "UUIDv5(NAMESPACE_OID, SHA256(B) || Normalize(U) || tau)",
+    "uuid_collision_bits": 122,
+    "layout": {"alpha": 1.0, "beta": 0.5, "dedup_iou": 0.9, "header_band": 0.12, "running_fraction": 0.6, "full_width_ratio": 0.65},
+    "kl_epsilon": 1e-12,
+    "wilson_z": 1.96,
+    "little_law": {"headroom": 0.25, "ewma_alpha": 0.2},
+    "aimd_beta": 0.7,
+    "chunk_max_tokens": 400
+  },
+  "dag_limits": {"max_nodes_per_job": 64, "max_pages": 5000, "max_dense_edge_blocks": 250},
+  "mcp_servers": {
+    "mcp-sharepoint-enterprise": {
+      "transport": "streamable_http",
+      "endpoint_env": "MCP_SHAREPOINT_URI",
+      "token_env": "MCP_SHAREPOINT_TOKEN",
+      "env_passthrough": ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_REFRESH_TOKEN", "MS_AUTHORITY_HOST"],
+      "rate_limit": {"rate_per_s": 8.0, "burst": 16},
+      "concurrency": {"c_min": 1, "c_max": 8, "c_init": 4},
+      "circuit_breaker": {"failure_rate_threshold": 0.05, "ewma_alpha": 0.05, "ewma_trip_ms": 15000.0, "min_samples": 10, "consecutive_failures": 5, "base_backoff_s": 1.0, "max_backoff_s": 60.0, "half_open_probes": 1, "close_after": 2}
+    },
+    "mcp-google-drive": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-gdrive"],
+      "env_passthrough": ["GOOGLE_APPLICATION_CREDENTIALS"],
+      "rate_limit": {"rate_per_s": 10.0, "burst": 20},
+      "concurrency": {"c_min": 1, "c_max": 8, "c_init": 4},
+      "circuit_breaker": {"failure_rate_threshold": 0.05, "ewma_alpha": 0.05, "ewma_trip_ms": 15000.0, "min_samples": 10, "consecutive_failures": 5, "base_backoff_s": 1.0, "max_backoff_s": 60.0, "half_open_probes": 1, "close_after": 2}
+    },
+    "mcp-s3-datalake": {
+      "transport": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-s3"],
+      "env_passthrough": ["AWS_PROFILE", "AWS_REGION", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"],
+      "rate_limit": {"rate_per_s": 50.0, "burst": 100},
+      "concurrency": {"c_min": 1, "c_max": 16, "c_init": 8},
+      "circuit_breaker": {"failure_rate_threshold": 0.05, "ewma_alpha": 0.05, "ewma_trip_ms": 15000.0, "min_samples": 10, "consecutive_failures": 5, "base_backoff_s": 1.0, "max_backoff_s": 60.0, "half_open_probes": 1, "close_after": 2}
+    },
+    "mcp-knowledge-sink": {
+      "transport": "streamable_http",
+      "endpoint_env": "MCP_KNOWLEDGE_URI",
+      "token_env": "MCP_KNOWLEDGE_TOKEN",
+      "rate_limit": {"rate_per_s": 20.0, "burst": 40},
+      "concurrency": {"c_min": 1, "c_max": 8, "c_init": 4},
+      "circuit_breaker": {"failure_rate_threshold": 0.05, "ewma_alpha": 0.05, "ewma_trip_ms": 20000.0, "min_samples": 10, "consecutive_failures": 5, "base_backoff_s": 1.0, "max_backoff_s": 60.0, "half_open_probes": 1, "close_after": 2}
+    }
+  },
+  "tools": {
+    "sharepoint_list_SiteDrives": {"server_id": "mcp-sharepoint-enterprise", "default_timeout_ms": 30000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "sharepoint_stream_binary": {"server_id": "mcp-sharepoint-enterprise", "default_timeout_ms": 120000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "sharepoint_push_artifacts": {"server_id": "mcp-sharepoint-enterprise", "default_timeout_ms": 60000, "idempotent": false, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 3, "epistemic_tier": 1},
+    "gdrive_search_query": {"server_id": "mcp-google-drive", "default_timeout_ms": 30000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "gdrive_export_stream": {"server_id": "mcp-google-drive", "default_timeout_ms": 120000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "gdrive_upload_pair": {"server_id": "mcp-google-drive", "default_timeout_ms": 60000, "idempotent": false, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 3, "epistemic_tier": 1},
+    "s3_list_objects": {"server_id": "mcp-s3-datalake", "default_timeout_ms": 30000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "s3_get_object_stream": {"server_id": "mcp-s3-datalake", "default_timeout_ms": 120000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "s3_put_matched_pair": {"server_id": "mcp-s3-datalake", "default_timeout_ms": 60000, "idempotent": false, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 3, "epistemic_tier": 1},
+    "qdrant_upsert_chunks": {"server_id": "mcp-knowledge-sink", "default_timeout_ms": 60000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1},
+    "neo4j_merge_document_graph": {"server_id": "mcp-knowledge-sink", "default_timeout_ms": 60000, "idempotent": true, "default_failure_policy": "degrade_with_fallback", "hedge_after_ms": null, "max_attempts": 4, "epistemic_tier": 1}
+  },
+  "environment": {
+    "required_for_sharepoint": ["MCP_SHAREPOINT_URI"],
+    "required_for_knowledge_sink": ["MCP_KNOWLEDGE_URI"],
+    "optional": ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_REFRESH_TOKEN", "MS_AUTHORITY_HOST", "GOOGLE_APPLICATION_CREDENTIALS", "AWS_PROFILE", "ANTHROPIC_API_KEY", "PDFX_VISION_MODEL", "TESSERACT_CMD"],
+    "secrets_policy": "No credential, token or endpoint is hardcoded; all are resolved from the environment variables named here."
+  },
+  "prompts": {
+    "task_decomposition": "reference/prompts/task_decomposition.md",
+    "conflict_synthesis": "reference/prompts/conflict_synthesis.md",
+    "schema_extraction": "reference/prompts/schema_extraction.md",
+    "vision_ocr": "reference/prompts/vision_ocr.md"
+  },
+  "evals": {"rubric": "evals/rubric.md", "test_cases": "evals/test_cases.json", "red_team": "evals/red_team_modes.py", "harness": "evals/judges.py"},
+  "mcp_resources": {
+    "pdfx://schema/document-artifact": {"file": "tools/mcp_schemas.py", "mime_type": "application/schema+json", "read_only": true},
+    "pdfx://reference/guidelines": {"file": "reference/guidelines.md", "mime_type": "text/markdown", "read_only": true},
+    "pdfx://reference/math_foundations": {"file": "reference/math_foundations.md", "mime_type": "text/markdown", "read_only": true},
+    "pdfx://reference/mcp_integration": {"file": "reference/mcp_integration.md", "mime_type": "text/markdown", "read_only": true}
+  },
+  "skill_manifest": "Skill.md"
+}
