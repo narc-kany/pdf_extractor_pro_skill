@@ -1,12 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
 [project]
 name = "pdf-extractor-pro-skill"
 version = "2.1.0"
-description = "Lossless PDF to Markdown + analytical JSON with MCP federation"
+description = "Lossless PDF to Markdown + analytical JSON, exposed as a Claude Agent Skill and an MCP server"
+readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "Sivanesh S" }]
+keywords = ["pdf", "markdown", "mcp", "claude", "agent-skill", "rag", "document-extraction"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
+dependencies = [
+    "pydantic>=2.5,<3",
+    "pymupdf>=1.24",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "rapidfuzz>=3.6",
+    "regex>=2023.12",
+    "httpx>=0.27",
+    "mcp>=1.12,<2",
+    "anthropic>=0.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "pytest-asyncio>=0.23,<2", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://github.com/narc-kany/pdf_extractor_pro_skill"
+Repository = "https://github.com/narc-kany/pdf_extractor_pro_skill"
+Issues = "https://github.com/narc-kany/pdf_extractor_pro_skill/issues"
 
 [project.scripts]
 pdfx = "tools.cli:main"
+pdfx-mcp = "tools.mcp_server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tools", "scripts", "features"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skill.json" = "skill.json"
+"reference" = "reference"
+
+[tool.hatch.build.targets.sdist]
+exclude = [".mypy_cache", ".ruff_cache", "**/__pycache__", "pdfx_out"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -5,9 +5,6 @@
   "owner": "Sivanesh S",
   "contact_email": "sivanesh.developer69@gmail.com",
   "organization": "dodi / narc-kany",
-  "business_unit": "Enterprise Document Intelligence & Autonomous Agentic Workflows",
-  "cost_center": "AI-CORE-IDP-09",
-  "compliance_tier": "Tier-1-SOC2-ISO27001-PII-Redaction-Ready",
   "license": "MIT",
   "description": "Mathematically verified, zero-loss PDF-to-Markdown extraction and structural JSON synthesis engine with native Model Context Protocol (MCP) federation across Microsoft SharePoint, Google Drive, AWS S3, Qdrant, and Neo4j. Trigger whenever a user requests PDF conversion, bulk document parsing, lossless Markdown extraction, layout-aware table/equation recovery, or cross-cloud document ingestion.",
   "triggers": {
@@ -139,7 +136,7 @@
   "environment": {
     "required_for_sharepoint": ["MCP_SHAREPOINT_URI"],
     "required_for_knowledge_sink": ["MCP_KNOWLEDGE_URI"],
-    "optional": ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_REFRESH_TOKEN", "MS_AUTHORITY_HOST", "GOOGLE_APPLICATION_CREDENTIALS", "AWS_PROFILE", "ANTHROPIC_API_KEY", "PDFX_VISION_MODEL", "TESSERACT_CMD"],
+    "optional": ["PDFX_OUT_DIR", "MCP_SHAREPOINT_TOKEN", "MCP_KNOWLEDGE_TOKEN", "MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET", "MS_REFRESH_TOKEN", "MS_AUTHORITY_HOST", "GOOGLE_APPLICATION_CREDENTIALS", "AWS_PROFILE", "AWS_REGION", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "ANTHROPIC_API_KEY", "PDFX_VISION_MODEL", "TESSERACT_CMD"],
     "secrets_policy": "No credential, token or endpoint is hardcoded; all are resolved from the environment variables named here."
   },
   "prompts": {
@@ -155,5 +152,5 @@
     "pdfx://reference/math_foundations": {"file": "reference/math_foundations.md", "mime_type": "text/markdown", "read_only": true},
     "pdfx://reference/mcp_integration": {"file": "reference/mcp_integration.md", "mime_type": "text/markdown", "read_only": true}
   },
-  "skill_manifest": "Skill.md"
+  "skill_manifest": "SKILL.md"
 }

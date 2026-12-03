@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- PDF Extractor Pro: local artifacts & secrets ---
+.env.*
+!.env.example
+pdfx_out/
+pdfx_state.db
+pdfx_state.db-*
+document-artifact.schema.json
+.claude/settings.local.json

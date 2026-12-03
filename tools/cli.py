@@ -47,7 +47,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser("schema")
     sv = sub.add_parser("serve")
     sv.add_argument("--transport", choices=["stdio", "http"], default="stdio")
-    sv.add_argument("--out", default="pdfx_out")
+    sv.add_argument("--out", default=None, help="default output directory (default: $PDFX_OUT_DIR or ~/pdfx_out)")
     return p
 
 
@@ -133,9 +133,9 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(json.dumps(json_schema(), indent=2, sort_keys=True) + "\n")
         return 0
     if args.cmd == "serve":
-        from tools.mcp_server import serve
+        from tools.mcp_server import default_out_dir, serve
 
-        serve(args.transport, Path(args.out))
+        serve(args.transport, default_out_dir(args.out))
         return 0
     return 2
 

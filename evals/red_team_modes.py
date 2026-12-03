@@ -303,7 +303,7 @@ def test_scenario9_manifest_matches_router_defaults() -> None:
         assert s.c_max <= data["sla_and_telemetry"]["max_concurrency_workers"] == 16
     assert data["mcp_dependencies"]["required_protocol_version"] == data["protocol"]["contract_version"]
     assert data["owner"] == "Sivanesh S" and data["organization"] == "dodi / narc-kany"
-    skill_md = (ROOT / "Skill.md").read_text(encoding="utf-8")
+    skill_md = (ROOT / "SKILL.md").read_text(encoding="utf-8")
     assert 'owner: "Sivanesh S"' in skill_md and f'version: "{data["version"]}"' in skill_md
 
 

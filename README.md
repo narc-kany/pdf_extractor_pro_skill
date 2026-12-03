@@ -4,7 +4,7 @@
 
 **An AI Agent Skill & MCP Server for Mathematically Verified, Lossless `PDF → Markdown + Analytical JSON`**
 
-[![Agent Skill](https://img.shields.io/badge/Agent_Skill-Claude_%7C_Claude_Code_%7C_Codex_%7C_Cursor-7c3aed?style=for-the-badge)](Skill.md)
+[![Agent Skill](https://img.shields.io/badge/Agent_Skill-Claude_%7C_Claude_Code_%7C_Codex_%7C_Cursor-7c3aed?style=for-the-badge)](SKILL.md)
 [![MCP Federated](https://img.shields.io/badge/MCP-SharePoint_%7C_Drive_%7C_S3_%7C_Qdrant_%7C_Neo4j-0f172a?style=for-the-badge)](#mcp-federation--ocr-configuration)
 [![YouTube Demo](https://img.shields.io/badge/YouTube-10s_Demo-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/d_22M17a2X8)
 
@@ -22,8 +22,9 @@
   <a href="#use-as-an-ai-agent-skill">Use with Claude & LLMs</a> •
   <a href="#measured-extraction-quality">Benchmarks</a> •
   <a href="#architecture--mcp-federation">Architecture</a> •
+  <a href="#install-as-an-mcp-server">MCP Install</a> •
   <a href="#quick-start-cli">CLI Quick Start</a> •
-  <a href="Skill.md">Full Spec (Skill.md)</a>
+  <a href="SKILL.md">Full Spec (SKILL.md)</a>
 </p>
 
 </div>
@@ -48,14 +49,14 @@
 
 ## Use as an AI Agent Skill
 
-`pdf_extractor_pro_skill` ships with a formal [`Skill.md`](Skill.md) specification, deterministic Python execution modules, and a native **Model Context Protocol (MCP)** server so LLMs can invoke verified bulk extraction directly inside agentic workflows.
+`pdf_extractor_pro_skill` ships with a formal [`SKILL.md`](SKILL.md) specification, deterministic Python execution modules, and a native **Model Context Protocol (MCP)** server so LLMs can invoke verified bulk extraction directly inside agentic workflows.
 
 | Platform / Runtime | How to Load This Skill |
 | :--- | :--- |
-| **Claude Code** | Clone or copy this repository into `.claude/skills/pdf-extractor-pro/` (project-scoped) or `~/.claude/skills/pdf-extractor-pro/` (global). Claude Code automatically discovers `Skill.md` and triggers it on PDF extraction, verification, or RAG ingestion tasks. |
-| **Claude Desktop / Claude.ai** | Upload the skill folder (`Skill.md` + supporting `reference/`, `features/`, `scripts/`, `tools/`) in Claude Skills, or register the MCP server in `claude_desktop_config.json` (see [`reference/mcp_integration.md`](reference/mcp_integration.md)). |
-| **OpenAI Codex / Cursor / Windsurf / Cline** | Add the repo to your workspace skills directory (e.g., `.codex/skills/` or `.cursor/rules/`) pointing to [`Skill.md`](Skill.md), and attach the MCP server from `tools/` for remote SharePoint, Drive, S3, Qdrant, and Neo4j operations. |
-| **Any MCP-Compatible Agent** | Run the MCP server entrypoint inside `tools/` with the connector environment variables listed in [`reference/mcp_integration.md`](reference/mcp_integration.md). |
+| **Claude Code** | Clone or copy this repository into `.claude/skills/pdf-extractor-pro/` (project-scoped) or `~/.claude/skills/pdf-extractor-pro/` (global). Claude Code automatically discovers `SKILL.md` and triggers it on PDF extraction, verification, or RAG ingestion tasks. |
+| **Claude Desktop / Claude.ai** | Upload the skill folder (`SKILL.md` + supporting `reference/`, `features/`, `scripts/`, `tools/`) in Claude Skills, or register the MCP server in `claude_desktop_config.json` (see [Install as an MCP Server](#install-as-an-mcp-server)). |
+| **OpenAI Codex / Cursor / Windsurf / Cline** | Add the repo to your workspace skills directory (e.g., `.codex/skills/` or `.cursor/rules/`) pointing to [`SKILL.md`](SKILL.md), and attach the MCP server (`pdfx-mcp`, see [Install as an MCP Server](#install-as-an-mcp-server)). Remote SharePoint, Drive, S3, Qdrant, and Neo4j operations run through the `pdfx` CLI. |
+| **Any MCP-Compatible Agent** | Launch `uvx --from git+https://github.com/narc-kany/pdf_extractor_pro_skill pdfx-mcp` (stdio). See [Install as an MCP Server](#install-as-an-mcp-server). |
 
 ### Example Prompts Once Loaded
 
@@ -122,7 +123,7 @@ flowchart TB
         AG1["Claude / Claude Code"]:::agent
         AG2["OpenAI Codex"]:::agent
         AG3["Cursor / IDE Agents"]:::agent
-        AG4["Skill.md + MCP Server"]:::agent
+        AG4["SKILL.md + MCP Server"]:::agent
     end
 
     subgraph T2["2. Cloud & Local Ingestion (MCP Federation)"]
@@ -198,12 +199,73 @@ doc_id = UUIDv5(NAMESPACE_OID, SHA256(B) || Normalize(U) || tau)
 
 ---
 
+## Install as an MCP Server
+
+**Prerequisites:** Python 3.11+ and [`uv`](https://docs.astral.sh/uv/getting-started/installation/) (provides `uvx`). No API key is required for PDFs with a text layer.
+
+```bash
+# One-time pre-warm: the first run resolves PyMuPDF / NumPy / SciPy, which can exceed an MCP client's startup timeout
+uvx --from git+https://github.com/narc-kany/pdf_extractor_pro_skill pdfx-mcp --help
+```
+
+Add to `claude_desktop_config.json` (Claude Desktop) or `.mcp.json` (Claude Code):
+
+```json
+{
+  "mcpServers": {
+    "pdf-extractor-pro": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/narc-kany/pdf_extractor_pro_skill", "pdfx-mcp"],
+      "env": {
+        "PDFX_OUT_DIR": "/absolute/path/to/pdfx_out",
+        "ANTHROPIC_API_KEY": "",
+        "TESSERACT_CMD": ""
+      }
+    }
+  }
+}
+```
+
+Or with Claude Code: `claude mcp add pdf-extractor-pro -- uvx --from git+https://github.com/narc-kany/pdf_extractor_pro_skill pdfx-mcp`
+
+> Always pass **absolute paths** to the tools: the server's working directory depends on the MCP client.
+> The MCP server processes **local files**; cloud sources (`s3://`, `sharepoint://`, `gdrive://`) and knowledge sinks use the `pdfx` CLI.
+
+### MCP Tools
+
+| Tool | Inputs | Returns |
+| :--- | :--- | :--- |
+| `pdf_extract` | `source` (absolute file / directory / glob), `out_dir?`, `ocr` (`auto`\|`none`\|`tesseract`\|`claude`), `redact_pii` | `out_dir`, `merkle_root`, `total`, per-document `outcomes` (`status`, `md_path`, `json_path`, hashes, `gate_failures`) |
+| `pdf_extract_bulk` | `sources[]`, `out_dir?`, `ocr`, `redact_pii`, `workers` (1-16) | Same envelope; checkpointed and resumable |
+| `pdf_verify_pair` | `md_path`, `json_path` | `{ok, errors[]}`: bijection, SHA-256 cross-hashes, JSON Schema |
+| `pdf_get_schema` | none | JSON Schema (Draft 2020-12) for `{doc_id}.json` |
+| `job_status` | `ledger_path?` | Per-status counts and pending `doc_id`s |
+
+Resources: `pdfx://schema/document-artifact` and `pdfx://reference/{name}` (`guidelines`, `math_foundations`, `mcp_integration`).
+
+### Environment Variables
+
+| Variable | Purpose | Required |
+| :--- | :--- | :--- |
+| `PDFX_OUT_DIR` | Default output directory for the MCP server (falls back to `~/pdfx_out`) | No |
+| `ANTHROPIC_API_KEY` | Claude-vision OCR fallback (`ocr="claude"` / `auto`) | Only for Claude OCR |
+| `PDFX_VISION_MODEL` | Override the Claude vision model | No |
+| `TESSERACT_CMD` | Path to `tesseract` if not on `PATH` | Only for Tesseract OCR |
+| `MCP_SHAREPOINT_URI`, `MCP_SHAREPOINT_TOKEN`, `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_AUTHORITY_HOST`, `MS_CLIENT_SECRET` / `MS_REFRESH_TOKEN` | SharePoint sources and sinks (CLI) | Only for SharePoint |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Google Drive sources and sinks (CLI) | Only for Drive |
+| `AWS_PROFILE` or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN`, `AWS_REGION` | S3 sources and sinks (CLI) | Only for S3 |
+| `MCP_KNOWLEDGE_URI`, `MCP_KNOWLEDGE_TOKEN` | Qdrant / Neo4j knowledge sink (CLI `--sink knowledge`) | Only for the sink |
+
+A template is in [`.env.example`](.env.example).
+
+---
+
 ## Quick Start (CLI)
 
 ### 1. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -e ".[dev]"      # installs the `pdfx` and `pdfx-mcp` commands (or: pip install -r requirements.txt)
 ```
 
 ### 2. Extract, Verify & Export JSON Schema
@@ -247,10 +309,10 @@ python evals/judges.py --offline --red-team
 
 | Path | Role & Key Modules |
 | :--- | :--- |
-| `Skill.md` | Agent Skill specification, invocation triggers, mathematical proofs, epistemic definitions, and documented deviations. |
+| `SKILL.md` | Agent Skill specification, invocation triggers, mathematical proofs, epistemic definitions, and documented deviations. |
 | `features/` | Layout Strict-DAG builder, table & equation extractors, OCR + 4-tier epistemic classifier, entity & graph extraction, table-safe RAG chunking, PII & security scanner, lossless Markdown emitter, quality metrics (`η`, `D_KL`), and per-document pipeline. |
 | `scripts/` | Zero-cycle DAG compiler, EWMA circuit breaker, Little's-Law concurrency controller, SQLite checkpoint ledger, telemetry hooks, and cryptographic integrity engine (`doc_id`, SHA-256 cross-hashes, Merkle proofs). |
-| `tools/` | MCP router & connectors (SharePoint Online, Google Drive, AWS S3, Qdrant/Neo4j knowledge sink), schemas, bulk worker executor, CLI (`tools/cli.py`), and MCP server. |
+| `tools/` | MCP router & connectors (SharePoint Online, Google Drive, AWS S3, Qdrant/Neo4j knowledge sink), schemas, bulk worker executor, CLI (`tools/cli.py` → `pdfx`), and MCP server (`tools/mcp_server.py` → `pdfx-mcp`). |
 | `evals/` | Automated evaluation judges (`evals/judges.py`), red-team scenarios (`evals/red_team_modes.py`), synthetic PDF factory, test vectors, scoring rubric, generated benchmark & audit report (`evals/report.md`). |
 | `reference/` | Engineering guidelines, mathematical foundations, MCP integration contracts (`reference/mcp_integration.md`), and agent prompts. |
 | `docs/assets/` | Visual benchmark and architecture charts (`benchmark_chart.png`, `architecture_flow.png`). |
@@ -259,7 +321,7 @@ python evals/judges.py --offline --red-team
 
 ## Links & Contact
 
-* **Full Agent Skill Specification:** [`Skill.md`](Skill.md)
+* **Full Agent Skill Specification:** [`SKILL.md`](SKILL.md)
 * **MCP Integration Contracts:** [`reference/mcp_integration.md`](reference/mcp_integration.md)
 * **YouTube Demo (dodi):** [Watch on YouTube Shorts](https://youtube.com/shorts/d_22M17a2X8)
 * **GitHub:** [@narc-kany](https://github.com/narc-kany)
